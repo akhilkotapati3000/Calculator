@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Elegant Neon Calculator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tsparticles@2.11.1/tsparticles.bundle.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.11.0/math.min.js" integrity="sha512-wJbEZYPqURv7v0mdRbDUEvh+3WzvLLwUM9eXMDaGczDdCScxVGk2e5Y5JpeokKLP+9AznOwqMM5FjjmhKPYJqQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+
+  <style>
+    body {
+      font-family: 'Orbitron', sans-serif;
+    }
+
+    .btn {
+      @apply rounded-xl p-4 text-xl font-semibold transition-all duration-300 ease-in-out transform shadow-lg focus:outline-none;
+      background: linear-gradient(135deg, #ff00cc, #3333ff);
+      color: #fff;
+      border: 1px solid #ffffff55;
+      box-shadow: 0 0 10px #ff00cc, 0 0 15px #3333ff;
+    }
+
+    .btn:hover,
+    .btn:focus {
+      transform: scale(1.08);
+      box-shadow: 0 0 20px #ff00cc, 0 0 30px #3333ff;
+    }
+
+    .btn-equal {
+      background: linear-gradient(135deg, #39ff14, #00ff95);
+      box-shadow: 0 0 15px #39ff14, 0 0 30px #00ff95;
+    }
+
+    #display {
+      background-color: rgba(0, 0, 0, 0.25);
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      box-shadow: inset 0 0 10px rgba(255, 255, 255, 0.3);
+      white-space: nowrap;
+      overflow-x: auto;
+      font-family: monospace;
+    }
+
+    .calculator {
+      position: relative;
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(15px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      animation: fadeInUp 1s ease-out forwards;
+    }
+
+    .calculator::before {
+      content: "";
+      position: absolute;
+      top: -4px;
+      left: -4px;
+      right: -4px;
+      bottom: -4px;
+      border-radius: inherit;
+      background: linear-gradient(135deg, #ff00cc, #3333ff);
+      z-index: -1;
+      filter: blur(15px);
+    }
+
+    @keyframes fadeInUp {
+      from {
+        transform: translateY(30px);
+        opacity: 0;
+      }
+      to {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+  </style>
+</head>
+
+<body class="bg-gradient-to-br from-[#0f0c29] via-[#302b63] to-[#24243e] min-h-screen flex items-center justify-center relative text-white">
+  <div id="tsparticles" class="absolute top-0 left-0 w-full h-full -z-10"></div>
+
+  <div class="absolute top-12 w-full text-center">
+    <h1 class="text-5xl font-extrabold drop-shadow-[0_0_15px_#ff00cc] animate-pulse">Neon Calculator</h1>
+  </div>
+
+  <audio id="clickSound" src="https://cdn.pixabay.com/audio/2022/03/15/audio_1e6fa57416.mp3" preload="auto"></audio>
+
+  <div class="calculator rounded-3xl shadow-2xl p-6 w-80 mt-24">
+    <div id="display" class="text-right text-3xl mb-5 h-20 px-4 py-2 rounded-md overflow-x-auto" tabindex="0" aria-label="Calculator Display"></div>
+
+    <div class="grid grid-cols-4 gap-4">
+      <button class="btn" onclick="handleClick('C')" aria-label="Clear">C</button>
+      <button class="btn" onclick="handleClick('DEL')" aria-label="Delete">DEL</button>
+      <button class="btn" onclick="handleClick('%')" aria-label="Percentage">%</button>
+      <button class="btn" onclick="handleClick('/')" aria-label="Divide">÷</button>
+
+      <button class="btn" onclick="handleClick('7')" aria-label="Seven">7</button>
+      <button class="btn" onclick="handleClick('8')" aria-label="Eight">8</button>
+      <button class="btn" onclick="handleClick('9')" aria-label="Nine">9</button>
+      <button class="btn" onclick="handleClick('*')" aria-label="Multiply">×</button>
+
+      <button class="btn" onclick="handleClick('4')" aria-label="Four">4</button>
+      <button class="btn" onclick="handleClick('5')" aria-label="Five">5</button>
+      <button class="btn" onclick="handleClick('6')" aria-label="Six">6</button>
+      <button class="btn" onclick="handleClick('-')" aria-label="Subtract">−</button>
+
+      <button class="btn" onclick="handleClick('1')" aria-label="One">1</button>
+      <button class="btn" onclick="handleClick('2')" aria-label="Two">2</button>
+      <button class="btn" onclick="handleClick('3')" aria-label="Three">3</button>
+      <button class="btn" onclick="handleClick('+')" aria-label="Add">+</button>
+
+      <button class="btn" onclick="handleClick('00')" aria-label="Double Zero">00</button>
+      <button class="btn" onclick="handleClick('0')" aria-label="Zero">0</button>
+      <button class="btn" onclick="handleClick('.')" aria-label="Decimal">.</button>
+      <button class="btn btn-equal" onclick="handleClick('=')" aria-label="Equals">=</button>
+    </div>
+
+    <div id="error" class="text-red-400 text-center mt-3 h-6 font-bold text-sm" role="alert"></div>
+  </div>
+
+  <script>
+    const display = document.getElementById('display');
+    const errorBox = document.getElementById('error');
+    const clickSound = document.getElementById('clickSound');
+
+    function playSound() {
+      clickSound.currentTime = 0;
+      clickSound.play();
+    }
+
+    function handleClick(value) {
+      playSound();
+      errorBox.textContent = '';
+      if (value === 'C') {
+        display.textContent = '';
+      } else if (value === 'DEL') {
+        display.textContent = display.textContent.slice(0, -1);
+      } else if (value === '=') {
+        try {
+          const expr = display.textContent.replace(/%/g, '*0.01');
+          const result = math.evaluate(expr);
+          display.textContent = result;
+        } catch {
+          errorBox.textContent = 'Calculation Error';
+        }
+      } else {
+        display.textContent += value;
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      const keyMap = {
+        'Enter': '=',
+        'Backspace': 'DEL',
+        'Escape': 'C'
+      };
+      const key = keyMap[e.key] || e.key;
+      if (/^[0-9+\-*/.%]$/.test(key) || ['DEL', 'C', '=', '00'].includes(key)) {
+        handleClick(key);
+      }
+    });
+
+    tsParticles.load("tsparticles", {
+      background: { color: "#0f0c29" },
+      particles: {
+        color: { value: ["#ff00cc", "#3333ff", "#00ff95"] },
+        links: { enable: true, color: "#fff" },
+        move: { enable: true, speed: 1 },
+        number: { value: window.innerWidth < 640 ? 15 : 45 },
+        size: { value: 2.5 }
+      }
+    });
+  </script>
+</body>
+
+</html>
